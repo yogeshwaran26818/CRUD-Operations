@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>User Management</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <h2>User Table</h2>
+  <table id="userTable">
+    <thead>
+      <tr>
+        <th>Name</th>
+        <th>Age</th>
+        <th>Email</th>
+        <th>Role</th>
+        <th>Actions</th>
+      </tr>
+    </thead>
+    <tbody></tbody>
+  </table>
+
+  <div class="add-user-row">
+    <h3>Add User</h3>
+    <input type="text" id="name" placeholder="Name">
+    <input type="number" id="age" placeholder="Age">
+    <input type="email" id="email" placeholder="Email">
+    <input type="text" id="role" placeholder="Role">
+    <button id="addBtn">Add</button>
+  </div>
+
+  <script>
+    const API_URL = "http://localhost:3000/api/users";
+
+    async function loadUsers() {
+      try {
+        const res = await fetch(API_URL);
+        console.log("GET status:", res.status);
+        const users = await res.json();
+        console.log("Users:", users);
+        const tbody = document.querySelector("#userTable tbody");
+        tbody.innerHTML = "";
+        users.forEach(user => {
+          const row = document.createElement("tr");
+          row.innerHTML = `
+            <td>${user.name}</td>
+            <td>${user.age}</td>
+            <td>${user.email}</td>
+            <td>${user.role}</td>
+            <td>
+              <button onclick="updateUser('${user._id}')">Update</button>
+              <button onclick="deleteUser('${user._id}')">Delete</button>
+            </td>
+          `;
+          tbody.appendChild(row);
+        });
+      } catch (err) {
+        console.error("Error loading users:", err);
+      }
+    }
+
+    async function addUser() {
+      const name = document.getElementById("name").value.trim();
+      const age = Number(document.getElementById("age").value);
+      const email = document.getElementById("email").value.trim();
+      const role = document.getElementById("role").value.trim();
+
+      if (!name || !age || !email || !role) {
+        alert("⚠ Please fill all fields");
+        return;
+      }
+
+      try {
+        const res = await fetch(API_URL, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ name, age, email, role })
+        });
+        console.log("POST status:", res.status);
+        const data = await res. json();
+        console.log("POST response:", data);
+        if (res.ok) {
+          alert("✅ User added!");
+          loadUsers();
+        } else {
+          alert("❌ Failed to add user.");
+        }
+      } catch (err) {
+        console.error("Error adding user:", err);
+      }
+    }
+
+    async function deleteUser(id) {
+      if (!confirm("Delete this user?")) return;
+      try {
+        const res = await fetch(`${API_URL}/${id}`, { method: "DELETE" });
+        if (res.ok) {
+          alert("🗑️ User deleted!");
+          loadUsers();
+        }
+      } catch (err) {
+        console.error("Error deleting user:", err);
+      }
+    }
+
+    async function updateUser(id) {
+      const name = prompt("Enter new name:");
+      const age = prompt("Enter new age:");
+      const email = prompt("Enter new email:");
+      const role = prompt("Enter new role:");
+
+      try {
+        const res = await fetch(`${API_URL}/${id}`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ name, age: Number(age), email, role })
+        });
+        if (res.ok) {
+          alert("✏️ User updated!");
+          loadUsers();
+        }
+      } catch (err) {
+        console.error("Error updating user:", err);
+      }
+    }
+
+    document.getElementById("addBtn").addEventListener("click", addUser);
+    window.onload = loadUsers;
+  </script>
+</body>
+</html>
